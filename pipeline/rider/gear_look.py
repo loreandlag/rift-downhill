@@ -1,0 +1,14 @@
+"""Pictures of the gear alone: Blender -b --factory-startup --python pipeline/rider/gear_look.py"""
+import bpy, os, sys, time, numpy as np; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); from gear import *; from mathutils import Vector
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; t0 = time.time(); H = float(os.environ.get('H', .0018))
+LOOK = dict(upper=((.10, .10, .11), .6, 0, 0), sole=((.35, .30, .22), .7, 0, 0), shell=((.80, .12, .03), .22, 0, 1), visor=((.85, .82, .76), .25, 0, 1), screws=((.05, .05, .05), .4, 1, 0), rim=((.012, .012, .012), .8, 0, 0), lens=((.02, .05, .10), .04, 1, 1), frame=((.80, .78, .72), .4, 0, 0), foam=((.02, .02, .02), .95, 0, 0), strap=((.10, .10, .11), .8, 0, 0), clips=((.03, .03, .03), .4, 0, 0), face=((.02, .02, .02), .9, 0, 0))
+for k, (f, lo, hi) in PARTS.items():
+    P, N, F = field(lo, hi, H, f); P = P + ((.0, .0, -.34) if k in ('upper', 'sole') else (0, 0, 0)); m = bpy.data.meshes.new(k); m.from_pydata(P.tolist(), [], F.tolist()); m.normals_split_custom_set_from_vertices(N.tolist()); o = bpy.data.objects.new(k, m); sc.collection.objects.link(o); c, r, me, cc = LOOK[k]; q = bpy.data.materials.new(k); q.use_nodes = True; b = q.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*c, 1); b.inputs['Roughness'].default_value = r; b.inputs['Metallic'].default_value = me; b.inputs['Coat Weight'].default_value = cc; m.materials.append(q); print(k, len(F))
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; sky = nt.nodes.new('ShaderNodeTexGradient'); bg = nt.nodes['Background']; bg.inputs[0].default_value = (.45, .55, .7, 1); bg.inputs[1].default_value = .6
+for e, p, s, sz in (((.8, 1.2, 1.4), 28, (1, .85, .65), .5), ((-1.4, .5, .6), 9, (.7, .85, 1), 1.), ((0, -1.4, 1.), 14, (1, 1, 1), .8)): l = bpy.data.lights.new('l', 'AREA'); l.energy = p; l.color = s; l.size = sz; o = bpy.data.objects.new('l', l); sc.collection.objects.link(o); o.location = e; o.rotation_euler = (-Vector(e)).to_track_quat('-Z', 'Y').to_euler()
+sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.render.resolution_x = 700; sc.render.resolution_y = 900; sc.view_settings.view_transform = 'AgX'
+try: p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'METAL'; p.get_devices(); [setattr(d, 'use', True) for d in p.devices]; sc.cycles.device = 'GPU'
+except Exception as e: print(e)
+cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 70
+for i, e in enumerate(((.75, 1.0, .22), (1.25, .05, .1), (-.75, -1.0, .45), (0, 1.2, .0))): cam.location = e; cam.rotation_euler = (Vector((0, .03, -.14)) - Vector(e)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = f'{HERE}/../../build/rider/gear{i}.png'; bpy.ops.render.render(write_still=True)
+print('time', round(time.time() - t0, 1))

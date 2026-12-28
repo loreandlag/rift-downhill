@@ -1,0 +1,28 @@
+{
+  "name": "rift-downhill",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npm run dev -- --open",
+    "predev": "python3 pipeline/small.py",
+    "dev": "vite",
+    "rooms": "wrangler dev --local",
+    "build": "python3 pipeline/small.py && vite build && node pipeline/pack.mjs && python3 pipeline/pack.py && node pipeline/stamp.mjs",
+    "deploy": "npm run check && npm run build && wrangler deploy",
+    "preview": "vite preview",
+    "check": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
+    "shot": "node tools/shot.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/saira-stencil-one": "^5.3.1",
+    "@fontsource/sofia-sans-extra-condensed": "^5.3.1"
+  },
+  "devDependencies": {
+    "@webgpu/types": "^0.1.74",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "wrangler": "^4.177.0"
+  }
+}

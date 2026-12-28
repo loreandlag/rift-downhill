@@ -1,0 +1,16 @@
+#include common
+@group(1) @binding(0) var gD: texture_depth_2d; @group(1) @binding(1) var gN: texture_2d<f32>; @group(1) @binding(2) var tA: texture_2d<f32>; @group(1) @binding(3) var tL: texture_2d<f32>;   // the last picture, or for the blur the light it sent
+struct Two { @location(0) a: vec2f, @location(1) l: vec4f }
+struct O { @builtin(position) p: vec4f, @location(0) uv: vec2f }
+@vertex fn vs(@builtin(vertex_index) i: u32) -> O { let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u)); return O(vec4f(p.x * 2 - 1, 1 - p.y * 2, 0, 1), p); }
+fn world(uv: vec2f, z: f32) -> vec3f { let h = F.ivp * vec4f(uv.x * 2 - 1, 1 - uv.y * 2, z, 1); return h.xyz / h.w; }
+// from the eye to the point behind `uv`, as the eye sees it: to the right, up, ahead. Lengths and angles are the same as in the world, but nothing has to be turned for each of the two dozen looks
+fn at(uv: vec2f) -> vec3f { let d = F.near / max(textureLoad(gD, vec2i(clamp(uv, vec2f(0), vec2f(.9999)) * F.res.xy), 0), 1e-6); return vec3f((uv - .5) * (F.res.xy / F.jit.z * vec2f(1, -1)) * d, d); }
+// how much of the sky a point sees; and what the things that hide the rest send it instead
+@fragment fn fs(o: O) -> Two {
+  let z = textureLoad(gD, vec2i(o.uv * F.res.xy), 0); if (z <= 0) { return Two(vec2f(1, 1e4), vec4f(0, 0, 0, 1)); } let w = world(o.uv, z); let n = octD(textureLoad(gN, vec2i(o.uv * F.res.xy), 0).xy); let v = normalize(F.eye - w); let vz = F.near / z; if (vz > 220) { return Two(vec2f(1, vz), vec4f(0, 0, 0, cover(w))); } let R = 1.35; let px = clamp(R / vz * F.jit.z, 6., 130.); let j = ign(o.p.xy); let j2 = ign(o.p.yx + 31.); let me = at(o.uv); let ne = vec3f(dot(n, F.right), dot(n, F.up), dot(n, F.fwd)); var occ = 0.; var gi = vec3f(0); var dir = vec2f(cos(j * PI / 3), sin(j * PI / 3));
+  for (var s = 0; s < 3; s++) { if (s > 0) { dir = vec2f(dir.x * .5 - dir.y * .8660254, dir.x * .8660254 + dir.y * .5); } for (var g = -1.; g < 2; g += 2) { var hz = 0.; var hq = vec3f(0); var hu = vec2f(0); for (var k = 0; k < 4; k++) { let uv = o.uv + dir * g * F.res.zw * (2 + px * sq((f32(k) + j2) / 4)); let q = at(uv) - me; let l = length(q); let c = dot(q, ne) / (l + 1e-4) - .06; let hh = c * saturate(1.25 - l / R); if (hh > hz) { hz = hh; hq = q; hu = uv; } } occ += hz;
+    if (hz > .11) { hq = F.right * hq.x + F.up * hq.y + F.fwd * hq.z; let no = octD(textureLoad(gN, vec2i(clamp(hu, vec2f(0), vec2f(.9999)) * F.res.xy), 0).xy); let pr = F.pvp * vec4f(w + hq, 1); let pu = pr.xy / pr.w * vec2f(.5, -.5) + .5; gi += min(textureSampleLevel(tL, sCl, pu, 0).rgb, vec3f(6)) * hz * hz * saturate(.25 - dot(no, normalize(hq)) * 1.3); } } }
+  return Two(vec2f(sq(saturate(1 - occ / 6 * 1.35)), vz), vec4f(gi / 6, cover(w)));
+}
+@fragment fn fsBlur(o: O) -> Two { let P = vec2i(o.p.xy); let c = textureLoad(tA, P, 0).rg; var s = c.r * 2; var k = 2.; let own = textureLoad(tL, P, 0); if (c.g > 200) { return Two(c, own); } var g = own.rgb * 2; var kg = 2.; for (var y = -2; y <= 2; y++) { for (var x = -2; x <= 2; x++) { let at = max(P + vec2i(x, y), vec2i(0)); let q = textureLoad(tA, at, 0).rg; if (q.g == 0) { continue; } let w = exp(-abs(q.g - c.g) / (c.g * .02 + .03)); s += q.r * w; k += w; if (((x + y) & 1) == 0) { g += textureLoad(tL, at, 0).rgb * w; kg += w; } } } return Two(vec2f(s / k, c.g), vec4f(g / kg, own.a)); }
