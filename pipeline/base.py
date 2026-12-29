@@ -1,4 +1,4 @@
-"""Small things that stand about in every place (hay, rocks, barrels ...) and the people who watch, taken over from the props of wreckfest; python3 pipeline/base.py <path of its assets>."""
+"""Small things that stand about in every place (hay, rocks, barrels ...) and the people who watch, taken over from the props of an earlier racing project; python3 pipeline/base.py <path of its assets>."""
 import json, sys, os
 src = sys.argv[1] + '/props/'; out = os.path.dirname(os.path.abspath(__file__)) + '/../public/assets/props/'; os.makedirs(out, exist_ok=True)
 j = json.load(open(src + 'props.json')); b = open(src + 'props.bin', 'rb').read(); o = b''; M = {}

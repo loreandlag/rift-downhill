@@ -6,7 +6,7 @@ The three courses, the bike, helmet and clothes of the riders, the liveries, the
 
 **Sponsors:** LoreAndLag.com appears as the main sponsor at the request of the author of this game; its emblem here (an open book that breaks into bars) was drawn for the game and is not an official logo. All other sponsors are invented.
 
-Grounds, objects, some of the plants and the skies came from the Wreckfest project of the same author, with the origins below.
+Grounds, objects, some of the plants and the skies came from an earlier racing project of the same author, with the origins below.
 
 ## Material of others
 

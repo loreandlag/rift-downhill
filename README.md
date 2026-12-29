@@ -149,3 +149,7 @@ node tools/shot.mjs tools/keys.mjs 1280x800 "http://localhost:5240/?hold=1"
 It plays with real key presses and checks start, turbo, blow, trick, fall, camera and pause. Other scripts of the same kind: `pace.mjs` (frames per second in real time), `end.mjs` (finish and championship), `tour.mjs` (pictures along a mountain), `rider.mjs` (the rider from close by), `poses.mjs` (all poses), `strip.mjs` (one movement frame by frame), `folk.mjs` (the crowd from close by), `cut.mjs` (bends and cuts). Three run without a browser, with `node --experimental-strip-types`: `human.mjs` rides like somebody at a keyboard and prints the place at each level (`WILD=1` never brakes, `DRIFT=1` slides, `FIGHT=1` strikes), `traps.mjs` runs into every obstacle, jumps it and takes its gap, and `cheat.mjs` measures what leaving the trail is worth. Pictures go to `shots/`.
 
 Origins and licences: [CREDITS.md](CREDITS.md).
+
+## Licence
+
+The code is released under the [MIT licence](LICENSE): use it, copy it, modify it and ship it, including in commercial projects. Keep the licence notice in your copy. Third-party material and fonts keep their own licences, listed in [CREDITS.md](CREDITS.md).
